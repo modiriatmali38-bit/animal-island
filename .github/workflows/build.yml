@@ -1,0 +1,90 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.9'
+      - name: Create Android project
+        run: |
+          mkdir -p app/src/main/java/ir/animalisland/game app/src/main/assets app/src/main/res/drawable
+          cp index.html app/src/main/assets/
+
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          EOF
+
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.7.3' }
+          android {
+            namespace 'ir.animalisland.game'
+            compileSdk 34
+            defaultConfig {
+              applicationId 'ir.animalisland.game'
+              minSdk 24
+              targetSdk 34
+              versionCode 1
+              versionName '1.0'
+            }
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application android:label="جزیره حیوانات" android:icon="@drawable/icon"
+                android:theme="@android:style/Theme.Material.Light.NoActionBar">
+              <activity android:name=".MainActivity" android:exported="true"
+                  android:screenOrientation="portrait">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/res/drawable/icon.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="100" android:viewportHeight="100">
+            <path android:fillColor="#4CC3E8" android:pathData="M0,0H100V100H0Z"/>
+            <path android:fillColor="#FFE14D" android:pathData="M50,20a32,32 0,1 0,0.1 0Z"/>
+            <path android:fillColor="#333333" android:pathData="M38,42a5,5 0,1 0,0.1 0ZM62,42a5,5 0,1 0,0.1 0Z"/>
+            <path android:fillColor="#FF8A3D" android:pathData="M40,60H60L50,74Z"/>
+          </vector>
+          EOF
+
+          cat > app/src/main/java/ir/animalisland/game/MainActivity.java <<'EOF'
+          package ir.animalisland.game;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.WebView;
+          public class MainActivity extends Activity {
+            private WebView web;
+            @Override protected void onCreate(Bundle b) {
+              super.onCreate(b);
+              web = new WebView(this);
+              web.getSettings().setJavaScriptEnabled(true);
+              web.getSettings().setDomStorageEnabled(true);
+              web.loadUrl("file:///android_asset/index.html");
+              setContentView(web);
+            }
+            @Override protected void onPause() { super.onPause(); web.onPause(); }
+            @Override protected void onResume() { super.onResume(); web.onResume(); }
+          }
+          EOF
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: animal-island-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
