@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>جزیره حیوانات</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-tap-highlight-color:transparent}
+body{font-family:Vazirmatn,Tahoma,sans-serif;background:#4cc3e8;color:#16425b;height:100vh;height:100dvh;overflow:hidden}
+#app{max-width:440px;height:100%;margin:auto;display:flex;flex-direction:column;gap:8px;padding:8px}
+.bar{display:flex;gap:6px;justify-content:space-between}
+.chip{background:#fff;border-radius:20px;padding:6px 12px;font-weight:bold}
+button{font:inherit;font-weight:bold;border:0;border-radius:16px;padding:10px 14px;background:#ffd23f;color:#16425b;box-shadow:0 4px 0 #c99a10}
+button:disabled{opacity:.45}
+#island{position:relative;height:13vh;background:#7ed957;border:6px solid #ffe29a;border-radius:50%/40%}
+#island svg{position:absolute;width:44px;height:44px}
+#board{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(5,1fr);gap:6px;flex:1;min-height:0;direction:ltr}
+.cell{background:#c9f29b;border-radius:14px;display:flex;align-items:center;justify-content:center;position:relative;min-height:0;touch-action:none}
+.cell svg{width:92%;height:92%;pointer-events:none}
+.cell small{position:absolute;bottom:1px;left:5px;font-weight:bold;pointer-events:none}
+.pop{animation:pop .4s}
+@keyframes pop{40%{transform:scale(1.3) rotate(8deg)}}
+.drag{position:fixed;width:80px;height:80px;pointer-events:none;z-index:5;margin:-55px 0 0 -40px}
+.drag svg{width:100%;height:100%}
+.screen{position:fixed;inset:0;background:#16425bcc;display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
+.screen.on{display:flex}
+.box{background:#fffaf0;border-radius:24px;padding:18px;width:100%;max-width:380px;max-height:90%;overflow:auto;text-align:center;display:flex;flex-direction:column;gap:12px}
+#start{background:linear-gradient(#4cc3e8 60%,#7ed957 60%)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.row svg{width:48px;height:48px}
+#msg{text-align:center;font-weight:bold;min-height:1.4em}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="bar"><span class="chip">سکه: <span id="coins"></span></span><span class="chip">امتیاز: <span id="score"></span></span><button id="snd"></button></div>
+<div id="island"></div>
+<div id="msg"></div>
+<div id="board"></div>
+<div class="bar"><button id="buy"></button><button id="shopB">فروشگاه</button><button id="decoB">تزیین</button><button id="sell">فروش</button></div>
+</div>
+<div class="screen on" id="start"><div class="box"><h1>جزیره حیوانات</h1><div id="hero"></div><button id="play">شروع بازی</button></div></div>
+<div class="screen" id="panel"><div class="box"></div></div>
+<script>
+const NAMES=['جوجه','خرگوش','گربه','سگ','روباه','قورباغه','پاندا','خرس','ببر','شیر'];
+const COL=['#ffe14d','#f4f0f5','#b9a7e8','#d79a62','#ff8a3d','#66cc55','#ffffff','#9c6644','#ffb02e','#f6c453'];
+const $=id=>document.getElementById(id);
+const c=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const p=(d,f)=>`<path d="${d}" fill="${f}"/>`;
+function animal(l){
+ const f=COL[l-1],k='#333';let b='',o='';
+ const ears=(col,r)=>c(24,28,r,col)+c(76,28,r,col);
+ const tri=col=>p('M14 50L18 6L48 28Z',col)+p('M86 50L82 6L52 28Z',col);
+ if(l==1)b=p('M50 24Q38 2 56 8Q50 14 58 24Z','#ff8a3d');
+ if(l==2)b=`<ellipse cx="34" cy="22" rx="10" ry="22" fill="${f}"/><ellipse cx="66" cy="22" rx="10" ry="22" fill="${f}"/>`+c(34,18,5,'#ffabc0')+c(66,18,5,'#ffabc0');
+ if(l==3||l==5)b=tri(f);
+ if(l==4)o=`<ellipse cx="17" cy="52" rx="11" ry="24" fill="#8a5a36"/><ellipse cx="83" cy="52" rx="11" ry="24" fill="#8a5a36"/>`;
+ if(l==7)b=ears(k,15);
+ if(l==8||l==9)b=ears(f,15)+ears('#ffd9a8',7);
+ if(l==10)b=c(50,56,46,'#c96a1b');
+ let s=b+c(50,58,l==10?32:36,f)+o;
+ if(l==5)s+=p('M16 62Q34 62 50 82Q66 62 84 62Q76 94 50 94Q24 94 16 62Z','#fff');
+ if(l==6)s+=c(32,28,13,f)+c(68,28,13,f);
+ if(l==7)s+=c(35,52,11,k)+c(65,52,11,k);
+ if(l==9)s+=p('M45 23h10l-5 17ZM15 52l17 5-17 5ZM85 52l-17 5 17 5Z',k);
+ const ey=l==6?28:52,ex=l==6?32:36;
+ s+=c(ex,ey,6,'#fff')+c(100-ex,ey,6,'#fff')+c(ex,ey+1,4,k)+c(100-ex,ey+1,4,k)+c(ex+2,ey-1,1.5,'#fff')+c(102-ex,ey-1,1.5,'#fff');
+ s+=c(27,68,5,'#ff7a9a88')+c(73,68,5,'#ff7a9a88');
+ s+=l==1?p('M40 64h20L50 77Z','#ff8a3d'):c(50,66,4,k)+`<path d="M38 73Q50 84 62 73" fill="none" stroke="${k}" stroke-width="3" stroke-linecap="round"/>`;
+ return `<svg viewBox="0 0 100 100">${s}</svg>`;
+}
+const DECO=[
+ ['گل',50,p('M47 50h6v45h-6Z','#2e8b3a')+c(50,30,18,'#ff6b9a')+c(50,30,8,'#ffe14d')],
+ ['درخت',150,p('M43 55h14v40H43Z','#8a5a36')+c(50,38,32,'#2e9e4f')],
+ ['سنگ',250,p('M10 90Q20 45 55 50T92 90Z','#9aa5ad')],
+ ['کلبه',600,p('M22 50h56v45H22Z','#ffcf8a')+p('M10 52L50 12L90 52Z','#e5533d')+p('M42 68h16v27H42Z','#8a5a36')],
+ ['پرچم',1200,p('M25 10h6v85h-6Z','#555')+p('M31 12L85 28L31 46Z','#ff4d4d')],
+ ['برکه',2500,'<ellipse cx="50" cy="70" rx="46" ry="24" fill="#39b7ee"/>'+c(65,66,9,'#3c9d45')]
+];
+const SPOT=[[6,45],[20,8],[70,55],[41,12],[74,6],[40,52]];
+const fresh=()=>({cells:[1,1].concat(Array(18).fill(0)),coins:100,score:0,best:1,deco:[],sound:true,tut:false});
+let S=fresh();
+try{const d=JSON.parse(localStorage.getItem('island1'));if(d&&d.cells.length==20)S=Object.assign(S,d)}catch(e){}
+const save=()=>{try{localStorage.setItem('island1',JSON.stringify(S))}catch(e){}};
+let ac,sel=-1,drag=null;
+function beep(f){if(!S.sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.2);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.2)}catch(e){}}
+const say=t=>$('msg').textContent=t;
+const price=l=>20*Math.pow(3,l-1);
+const basic=()=>Math.max(1,S.best-3);
+function hud(){
+ $('coins').textContent=S.coins.toLocaleString('fa-IR');
+ $('score').textContent=S.score.toLocaleString('fa-IR');
+ $('snd').textContent=S.sound?'صدا: روشن':'صدا: خاموش';
+ $('buy').textContent='خرید '+NAMES[basic()-1]+' '+price(basic()).toLocaleString('fa-IR');
+}
+function draw(pop){
+ $('board').innerHTML=S.cells.map((l,i)=>`<div class="cell ${i===pop?'pop':''}" data-i="${i}" ${i===sel?'style="outline:4px solid #ff6b9a"':''}>${l?animal(l)+`<small>${l.toLocaleString('fa-IR')}</small>`:''}</div>`).join('');
+ $('island').innerHTML=S.deco.map(i=>`<svg viewBox="0 0 100 100" style="left:${SPOT[i][0]}%;top:${SPOT[i][1]}%">${DECO[i][2]}</svg>`).join('');
+ hud();
+}
+function buy(l){
+ const i=S.cells.indexOf(0);
+ if(i<0)return say('جا نیست! دو حیوان مشابه را ترکیب کن');
+ if(S.coins<price(l))return say('سکه کافی نیست؛ کمی صبر کن یا ترکیب کن');
+ S.coins-=price(l);S.cells[i]=l;beep(500);save();draw(i);
+}
+function move(a,b){
+ const x=S.cells[a],y=S.cells[b];let pop=b;
+ if(x&&x===y){
+  const n=Math.min(x+1,10),gain=10*Math.pow(2,x);
+  S.cells[a]=0;S.cells[b]=x===10?10:n;S.coins+=gain;S.score+=gain;
+  if(n>S.best){S.best=n;say('حیوان جدید آزاد شد: '+NAMES[n-1]+'!')}else say('آفرین! +'+gain.toLocaleString('fa-IR')+' سکه');
+  beep(400+n*80);
+ }else{S.cells[a]=y;S.cells[b]=x;say('')}
+ save();draw(pop);
+}
+const cellAt=e=>{const el=document.elementFromPoint(e.clientX,e.clientY);return el&&el.closest('.cell,#sell')};
+function sell(i){S.coins+=Math.floor(price(S.cells[i])/2);S.cells[i]=0;sel=-1;beep(300);save();draw()}
+$('board').onpointerdown=e=>{
+ const el=e.target.closest('.cell');if(!el||drag)return;
+ const i=+el.dataset.i;if(!S.cells[i])return;
+ const g=document.createElement('div');g.className='drag';g.innerHTML=animal(S.cells[i]);g.style.display='none';document.body.appendChild(g);
+ drag={i,g,x:e.clientX,y:e.clientY,id:e.pointerId};
+};
+addEventListener('pointermove',e=>{
+ if(!drag||e.pointerId!==drag.id)return;
+ if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>10)drag.g.style.display='block';
+ drag.g.style.left=e.clientX+'px';drag.g.style.top=e.clientY+'px';
+});
+addEventListener('pointerup',e=>{
+ if(!drag||e.pointerId!==drag.id)return;
+ const {i,g}=drag,moved=g.style.display!=='none',t=cellAt(e);g.remove();drag=null;
+ if(moved){sel=-1;if(t&&t.id==='sell')sell(i);else if(t&&+t.dataset.i!==i)move(i,+t.dataset.i);else draw()}
+ else{sel=sel===i?-1:i;say(sel<0?'':NAMES[S.cells[i]-1]+' انتخاب شد');draw()}
+});
+addEventListener('pointercancel',()=>{if(drag){drag.g.remove();drag=null}});
+$('sell').onclick=()=>sel>=0&&S.cells[sel]?sell(sel):say('اول یک حیوان را لمس کن، بعد فروش را بزن');
+function panel(title,html){
+ $('panel').firstChild.innerHTML=`<h2>${title}</h2>${html}<button data-close>بستن</button>`;
+ $('panel').classList.add('on');
+}
+function shop(){
+ const max=Math.max(1,S.best-2);
+ panel('فروشگاه حیوانات',NAMES.map((n,i)=>`<div class="row">${i<S.best?animal(i+1):'<b>؟</b>'}<span>${i<S.best?n:'ناشناخته'}</span><button data-a="${i+1}" ${i<max?'':'disabled'}>${i<max?price(i+1).toLocaleString('fa-IR'):'قفل'}</button></div>`).join(''));
+}
+function decor(){
+ panel('تزیین جزیره',DECO.map((d,i)=>`<div class="row"><svg viewBox="0 0 100 100">${d[2]}</svg><span>${d[0]}</span><button data-d="${i}" ${S.deco.includes(i)?'disabled':''}>${S.deco.includes(i)?'خریده شد':d[1].toLocaleString('fa-IR')}</button></div>`).join(''));
+}
+$('panel').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if('close' in b.dataset){$('panel').classList.remove('on');return}
+ if(b.dataset.a){buy(+b.dataset.a);$('panel').classList.remove('on')}
+ if(b.dataset.d){const i=+b.dataset.d;if(S.coins<DECO[i][1]){b.textContent='سکه کم است';return}S.coins-=DECO[i][1];S.deco.push(i);save();draw();decor()}
+};
+$('buy').onclick=()=>buy(basic());
+$('shopB').onclick=shop;$('decoB').onclick=decor;
+$('snd').onclick=()=>{S.sound=!S.sound;save();hud();beep(600)};
+$('hero').innerHTML=`<div class="row" style="justify-content:center">${animal(2)+animal(7)+animal(10)}</div>`;
+$('play').onclick=()=>{
+ $('start').classList.remove('on');beep(600);
+ if(!S.tut){panel('آموزش کوتاه','<p>۱. حیوان را بکش و روی حیوان مشابه رها کن تا حیوان جدید ساخته شود.</p><p>۲. با سکه حیوان بخر و جزیره را تزیین کن.</p><p>۳. برای فروش، حیوان را روی دکمه «فروش» بکش.</p>');S.tut=true;save()}
+};
+/* درآمد تدریجی؛ بازی هیچ‌وقت قفل نمی‌شود */
+setInterval(()=>{
+ if(document.hidden||$('start').classList.contains('on'))return;
+ S.coins+=S.cells.reduce((s,l)=>s+(l?l:0),0);
+ if(!S.cells.some(l=>l)&&S.coins<price(basic()))S.coins=price(basic());
+ save();hud();
+},5000);
+draw();
+</script>
+</body>
+</html>
